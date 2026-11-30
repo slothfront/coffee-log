@@ -2,7 +2,7 @@
 // - ページ本体：ネットがあれば最新を取りに行き、無い・遅いときは前回の控えを出す
 // - 字（Google Fonts）：一度読めたものは控えておき、ネットが無くても同じ字で出す
 // 記録（localStorage・IndexedDB）には触らない。
-const CACHE = 'brew-v3';
+const CACHE = 'brew-v4';
 const PAGE = './';
 const WAIT_MS = 3000; // ネットがこれ以上遅いときは控えを出す
 
