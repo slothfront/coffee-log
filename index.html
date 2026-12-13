@@ -84,6 +84,9 @@ textarea.in{resize:vertical;min-height:54px}
 .dose button:last-child{border-right:none;border-left:var(--line)}
 .dose .val{flex:1;text-align:center;font-family:var(--disp);font-weight:900;font-size:30px;display:flex;align-items:center;justify-content:center;gap:4px}
 .dose .val span{font-size:14px;opacity:.6}
+/* 豆量：数字をタップすると小数点つきのキーボードで0.1g単位まで打てる（2026-12-13） */
+.dose .doseIn{width:4.2ch;min-width:0;border:none;border-bottom:2px dashed transparent;background:transparent;font:inherit;color:inherit;text-align:center;padding:0;outline:none;border-radius:0}
+.dose .doseIn:focus{border-bottom-color:var(--blue,#1d5fd1);background:#eef3fb}
 
 /* bean chips */
 .chip{display:inline-flex;align-items:center;gap:7px;border:var(--line);background:#fff;padding:8px 10px;margin:0 6px 6px 0;font-size:13px;font-weight:700}
@@ -399,10 +402,10 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:2px solid var(--blue);o
     <div class="seg" id="doseFixed" style="display:none"></div>
     <div class="dose" id="doseStep">
       <button onclick="bump(-1)">–</button>
-      <div class="val"><span id="doseSrc"></span><b id="doseVal">20</b><span>g</span></div>
+      <div class="val"><span id="doseSrc"></span><input id="doseVal" class="doseIn" type="text" inputmode="decimal" autocomplete="off" value="20" aria-label="豆量（g）・タップして0.1g単位で入力" onfocus="this.select()" onchange="setDose(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span>g</span></div>
       <button onclick="bump(1)">+</button>
     </div>
-    <div class="muted" id="doseHint">豆を選ぶと合計量が自動で入ります。ブレンドは複数選択できます。</div>
+    <div class="muted" id="doseHint">数字をタップすると0.1g単位で入力できます。豆を選ぶと合計量が自動で入ります。ブレンドは複数選択できます。</div>
   </div>
 
   <div class="box" id="strengthBox" style="display:none">
@@ -1025,7 +1028,7 @@ function renderDoseFixed(){
   const el=document.getElementById('doseFixed');
   el.innerHTML=cur.doses.map((d,i)=>
     `<button class="${i===doseIdx?'on':''}" onclick="pickDose(${i})">${d.label}　豆${d.g}g</button>`).join('');
-  document.getElementById('doseVal').textContent=dose;
+  document.getElementById('doseVal').value=fmtG(dose);
 }
 function openSetup(id){
   cur=RECIPES.find(r=>r.id===id);pickG={};drawSec=null;
@@ -1040,7 +1043,7 @@ function openSetup(id){
   document.getElementById('doseStep').style.display=fixed?'none':'flex';
   document.getElementById('doseHint').textContent=fixed
     ?'エスプレッソはバスケットが1杯用・2杯用の2択なので、この2つだけです。'
-    :'豆を選ぶと合計量が自動で入ります。ブレンドは複数選択できます。';
+    :'数字をタップすると0.1g単位で入力できます。豆を選ぶと合計量が自動で入ります。ブレンドは複数選択できます。';
   if(fixed)renderDoseFixed();
   document.getElementById('setupGroup').textContent=cur.group;
   document.getElementById('setupName').textContent=cur.name;
@@ -1053,13 +1056,25 @@ function openSetup(id){
   document.getElementById('grindHint').textContent=`推奨：${cur.grind}`;
   renderBeanPick();syncDose();renderScaled();go('setup');
 }
-function bump(d){dose=Math.max(5,dose+d);document.getElementById('doseVal').textContent=dose;document.getElementById('doseSrc').textContent='';renderScaled();}
+/* 豆量は0.1g単位（2026-12-13）。足し算の誤差（15.499999…）を出さないよう毎回0.1gに丸める */
+function r1(x){return Math.round(x*10)/10;}
+function fmtG(x){return String(r1(x));}
+function parseG(v){
+  const t=String(v).replace(/[０-９．，]/g,c=>c==='．'||c==='，'?'.':String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(',','.').trim();
+  const n=parseFloat(t);return isNaN(n)?null:n;
+}
+function bump(d){dose=Math.max(5,r1(dose+d));document.getElementById('doseVal').value=fmtG(dose);document.getElementById('doseSrc').textContent='';renderScaled();}
+function setDose(v){
+  const n=parseG(v);
+  if(n!==null)dose=Math.min(200,Math.max(5,r1(n)));
+  document.getElementById('doseVal').value=fmtG(dose);document.getElementById('doseSrc').textContent='';renderScaled();
+}
 function syncDose(){
   /* 豆量が2択のレシピは、豆を選んでも豆量を動かさない（バスケットに入る量は決まっているため） */
   if(cur&&cur.doses){renderScaled();return;}
   const sum=Object.values(pickG).reduce((a,b)=>a+(+b||0),0);
-  if(sum>0){dose=sum;document.getElementById('doseSrc').textContent='';}
-  document.getElementById('doseVal').textContent=dose;
+  if(sum>0){dose=r1(sum);document.getElementById('doseSrc').textContent='';}
+  document.getElementById('doseVal').value=fmtG(dose);
   renderScaled();
 }
 function renderBeanPick(){
@@ -1071,7 +1086,7 @@ function renderBeanPick(){
     const g=sel?pickG[b.id]:'';
     return `<span class="chip ${sel?'sel':''}">
       <span onclick="toggleBean('${b.id}')">${b.name}${ageStr(b)?` ・${ageStr(b)}`:''}${drinkShort(b)}</span>
-      ${sel?`<input class="g" type="number" inputmode="numeric" value="${g}" placeholder="g" onchange="setBeanG('${b.id}',this.value)">g`:''}
+      ${sel?`<input class="g" type="text" inputmode="decimal" autocomplete="off" value="${g===''?'':fmtG(g)}" placeholder="g" onfocus="this.select()" onchange="setBeanG('${b.id}',this.value)">g`:''}
     </span>`;
   }).join('');
 }
@@ -1079,11 +1094,11 @@ function toggleBean(id){
   if(pickG[id]!==undefined){delete pickG[id];}
   else{
     const remain=dose-Object.values(pickG).reduce((a,b)=>a+(+b||0),0);
-    pickG[id]=Object.keys(pickG).length===0?dose:Math.max(0,remain);
+    pickG[id]=Object.keys(pickG).length===0?dose:Math.max(0,r1(remain));
   }
   renderBeanPick();syncDose();
 }
-function setBeanG(id,v){pickG[id]=Math.max(0,+v||0);syncDose();renderBeanPick();}
+function setBeanG(id,v){pickG[id]=Math.max(0,r1(parseG(v)||0));syncDose();renderBeanPick();}
 
 function scale(){const f=facF()*sMul();return cur.steps.map(s=>({...s,pourS:Math.round(s.pour*f),cumS:Math.round(s.cum*f)}));}
 function renderScaled(){
