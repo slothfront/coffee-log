@@ -766,9 +766,39 @@ const RECIPES=[
   finishSec:170,finishRange:[160,190],finishTip:'2:40〜3:10。目的の量で外す。フィルターの残り湯は全部落とし切らない方が美味しい',
   extra:'比率の目安＝15:1（豆20g）〜10:1（豆30g）。焙煎1週間以上前の豆は蒸らしを最長60秒まで。'},
 
- /* Apartment Coffee（2026-12-28追加）。豆・湯の量と湯温＝公式サイトの記事（2019）。
-    注ぐ時刻＝本人が測ったタイム（0:33／1:18／1:48）を35秒間隔にならしたもの。味は未検証 */
- {id:'ap_v60',drawdown:true,group:'Apartment Coffee',name:'4投式',type:'hot',method:'HARIO V60',
+ /* --- 世界のベスト100（The World's 100 Best Coffee Shops）上位20店のうち、店が自分で公開しているレシピ（2026-12-29追加）。
+        順位の順。数字は各店の公式ページの値。公式に無くて置いた値は必ず「仮」と書く。味はどれも未検証。
+        出典のURLと「仮」の一覧＝sub-brain「コーヒー抽出レシピ集」 --- */
+ {id:'onyx_wave',drawdown:true,group:'世界のベスト100 ／ 2026年 上位20店',name:'Onyx ウェーブ',type:'hot',method:'カリタ ウェーブ185・1位 アメリカ',
+  base:25,grind:'600µm（中挽きくらい）',temp:'93℃',water:400,ice:0,
+  steps:[
+   {atSec:0,pour:50,cum:50,blm:true,tip:'蒸らし'},
+   {atSec:30,pour:110,cum:160,tip:'渦を描いて勢いよく'},
+   {atSec:45,pour:60,cum:220,tip:'ここから渦を描いて60gずつ'},
+   {atSec:65,pour:60,cum:280},
+   {atSec:90,pour:60,cum:340},
+   {atSec:120,pour:60,cum:400,tip:'注ぎきり'}],
+  finishSec:210,finishRange:[200,220],finishTip:'3:30ごろ落ちきり',
+  extra:'豆「Monarch」（深めの焙煎）用の公式レシピ。Onyxは豆ごとにレシピが違う。味は未検証。'},
+
+ {id:'tw_drip',drawdown:true,group:'世界のベスト100 ／ 2026年 上位20店',name:'Tim Wendelboe ドリップ',type:'hot',method:'ドリッパー（機種の指定なし）・2位 ノルウェー',
+  base:32.5,grind:'フィルター用（少量なら細かめ）',temp:'記載なし',water:500,ice:0,
+  steps:[
+   {atSec:0,pour:60,cum:60,blm:true,tip:'注いだらスプーンで混ぜ、粉全体を湿らせる'},
+   {atSec:30,pour:140,cum:200},
+   {atSec:60,pour:300,cum:500,tip:'円を描いて注ぎ続け、2:00〜2:30に注ぎきる（1:00の開始は仮）'}],
+  finishSec:195,finishRange:[180,210],finishTip:'3:00〜3:30で落ちきり → 混ぜてから注ぐ',
+  extra:'湯1Lに豆65gの比率。豆を減らすときは挽き目を細かく。味は未検証。'},
+
+ {id:'tw_aero',drawdown:false,group:'世界のベスト100 ／ 2026年 上位20店',name:'Tim Wendelboe エアロプレス',type:'hot',method:'エアロプレス・2位 ノルウェー',
+  base:14,grind:'フィルター用の細かめ（浅煎り）',temp:'沸騰した湯',water:200,ice:0,
+  steps:[
+   {atSec:0,pour:200,cum:200,blm:true,tip:'一度に注いで3回混ぜる → プランジャーを載せて60秒待つ'},
+   {atSec:70,pour:0,cum:200,tip:'プランジャーを外し、奥から手前へ3回混ぜる → 戻して体重をかけてプレス（押しすぎない）'}],
+  finishSec:100,finishRange:[90,110],finishTip:'1:40ごろ押し切り（仮）',
+  extra:'公式にあるのは「60秒待つ」まで。1:10と1:40は、注ぐ・押す時間を足した仮の値。味は未検証。'},
+
+ {id:'ap_v60',drawdown:true,group:'世界のベスト100 ／ 2026年 上位20店',name:'Apartment Coffee 4投式',type:'hot',method:'HARIO V60・6位 シンガポール',
   base:13,grind:'粗塩（コーシャーソルト）くらい',temp:'93℃',water:220,ice:0,
   steps:[
    {atSec:0,pour:40,cum:40,blm:true,tip:'蒸らし。中心から外へ円を描く'},
@@ -776,7 +806,77 @@ const RECIPES=[
    {atSec:70,pour:60,cum:160},
    {atSec:105,pour:60,cum:220,tip:'注ぎきり'}],
   finishSec:188,finishRange:[165,210],finishTip:'2:45〜3:30で落ちきり',
-  extra:'豆と湯の比率は約1:17。注ぐ時刻は実測を35秒間隔にそろえたもの（公式は「間隔20〜30秒」）。味は未検証。'},
+  extra:'注ぐ時刻は実測を35秒間隔にそろえたもの（公式は「間隔20〜30秒」）。味は未検証。'},
+
+ {id:'gota_v60',drawdown:true,group:'世界のベスト100 ／ 2026年 上位20店',name:'GOTA V60',type:'hot',method:'HARIO V60・7位 オーストリア',
+  base:15,grind:'粗い海塩くらい',temp:'92〜96℃',water:250,ice:0,
+  steps:[
+   {atSec:0,pour:45,cum:45,blm:true,tip:'蒸らし（公式は40〜50gで30〜45秒）'},
+   {atSec:40,pour:105,cum:150,tip:'円を描いてゆっくり'},
+   {atSec:75,pour:100,cum:250,tip:'注ぎきり → ドリッパーを軽く回して粉を平らに（1:15は仮）'}],
+  finishSec:180,finishRange:[150,210],finishTip:'2:30〜3:30で落ちきり',
+  extra:'公式は「残りを2〜3回に分けて250gまで」。2回に分けた量と1:15は仮の値。味は未検証。'},
+
+ {id:'gota_aero',drawdown:false,group:'世界のベスト100 ／ 2026年 上位20店',name:'GOTA エアロプレス',type:'hot',method:'エアロプレス・7位 オーストリア',
+  base:15,grind:'中細挽き',temp:'92〜96℃',water:235,ice:0,
+  steps:[
+   {atSec:0,pour:235,cum:235,blm:true,tip:'注いで数回混ぜる → プランジャーを載せて待つ'},
+   {atSec:105,pour:0,cum:235,tip:'20〜30秒かけてゆっくりプレス'}],
+  finishSec:130,finishRange:[110,150],finishTip:'1:50〜2:30で押し切り',
+  extra:'公式は湯220〜250g・待ち時間1:30〜2:00の幅。ここではその真ん中にした。味は未検証。'},
+
+ {id:'trop_drip',drawdown:true,group:'世界のベスト100 ／ 2026年 上位20店',name:'Tropicalia ドリップ',type:'hot',method:'ケメックス・ドリッパー・9位 コロンビア',
+  base:20,grind:'中粗挽き（フレンチプレスより少し細かく）',temp:'88〜92℃（90℃以上がおすすめ）',water:300,ice:0,
+  steps:[
+   {atSec:0,pour:40,cum:40,blm:true,tip:'30秒蒸らす（40gは仮。公式に量の記載なし）'},
+   {atSec:30,pour:260,cum:300,tip:'渦を描いて、ゆっくり300gまで'}],
+  finishSec:270,finishRange:[180,360],finishTip:'3:00〜6:00で落ちきり（注ぎ方しだい）',
+  extra:'公式は蒸らしのあとの分け方を書いていない。落ちきりの幅が広いので、好みの味になった時間を記録しておくとよい。味は未検証。'},
+
+ {id:'trop_aero',drawdown:false,group:'世界のベスト100 ／ 2026年 上位20店',name:'Tropicalia エアロプレス',type:'hot',method:'エアロプレス（紙2枚）・9位 コロンビア',
+  base:18,grind:'細挽き（砂くらい）',temp:'92℃',water:250,ice:0,
+  steps:[
+   {atSec:0,pour:200,cum:200,blm:true,tip:'10秒で粉全体を湿らせながら注ぐ → 混ぜる → プランジャーを載せて少し引き、落ちるのを止める'},
+   {atSec:75,pour:0,cum:200,tip:'プランジャーを外して混ぜる → やさしく一定に押し、「シュー」と鳴ったら止める'},
+   {atSec:165,pour:50,cum:250,tip:'50gを加水（2:45は仮。公式に時刻の記載なし）'}],
+  finishSec:180,finishRange:[170,190],finishTip:'全部で3:00',
+  extra:'公式の材料欄は湯200ml＋加水50ml、手順には「220g」ともあり食い違う。ここは材料欄に合わせた。味は未検証。'},
+
+ {id:'tanat_flower',drawdown:true,group:'世界のベスト100 ／ 2026年 上位20店',name:'Tanat フラワー',type:'hot',method:'CAFEC フラワードリッパー・10位 フランス',
+  base:12,grind:'食卓塩くらい',temp:'92℃',water:200,ice:0,
+  steps:[
+   {atSec:0,pour:50,cum:50,blm:true,tip:'蒸らし。10cmほどの高さから円を描く'},
+   {atSec:30,pour:50,cum:100,tip:'ここから30秒ごとに50g'},
+   {atSec:60,pour:50,cum:150},
+   {atSec:90,pour:50,cum:200,tip:'注ぎきり'}],
+  finishSec:143,finishRange:[135,150],finishTip:'2:15〜2:30で落ちきり',
+  extra:'濃すぎるときは粗く。味は未検証。'},
+
+ {id:'nem_aero',drawdown:false,group:'世界のベスト100 ／ 2026年 上位20店',name:'Nemesis エアロプレス',type:'hot',method:'エアロプレス（インバート）・15位 カナダ',
+  base:13,grind:'中細（コマンダンテ19クリック）',temp:'96℃',water:200,ice:0,
+  steps:[
+   {atSec:0,pour:200,cum:200,blm:true,tip:'一度に注いで6回混ぜる → 蓋を締め、押し下げて空気を抜く'},
+   {atSec:70,pour:0,cum:200,tip:'サーバーを載せてひっくり返し、20秒でプレス'}],
+  finishSec:90,finishRange:[85,95],finishTip:'1:30で押し切り',
+  extra:'2022年の公式ガイド。味は未検証。'},
+
+ {id:'nem_fp',drawdown:false,group:'世界のベスト100 ／ 2026年 上位20店',name:'Nemesis フレンチプレス',type:'hot',method:'フレンチプレス・15位 カナダ',
+  base:39,grind:'中粗（コマンダンテ29クリック）',temp:'94℃',water:600,ice:0,
+  steps:[
+   {atSec:0,pour:600,cum:600,blm:true,tip:'できるだけ速く全量を注ぎ、5分待つ'},
+   {atSec:300,pour:0,cum:600,tip:'表面の粉をスプーンで崩して6回混ぜ、浮いた粉をすくう → プランジャーを載せるだけにして3分待つ'},
+   {atSec:480,pour:0,cum:600,tip:'ゆっくり押し下げる（底の粉には触れない）→ 別の器に静かに移す'}],
+  finishSec:480,finishRange:[475,500],finishTip:'8:00でプランジャーを押し下げる',
+  extra:'2022年の公式ガイド。およそ2〜3杯分。味は未検証。'},
+
+ {id:'nomad_v60',drawdown:true,group:'世界のベスト100 ／ 2026年 上位20店',name:'Nomad V60',type:'hot',method:'HARIO V60・16位 スペイン',
+  base:15,grind:'中挽き',temp:'96℃',water:260,ice:0,
+  prep:['粉の真ん中をスプーンで少しくぼませておく'],
+  steps:[
+   {atSec:0,pour:50,cum:50,blm:true,tip:'30秒蒸らす'},
+   {atSec:30,pour:210,cum:260,tip:'1分かけて260gまで注ぐ → ドリッパーを軽く回す'}],
+  finishSec:175,finishRange:[165,185],finishTip:'2:45〜3:05で落ちきり（仮）',
+  extra:'落ちきりは公式に記載なし。同じ店のほかの2投式V60（2:50〜3:00）からの仮の目安。味は未検証。'},
 
  /* --- エスプレッソ系：タイマーは使わない（2026-09-12〜）。杯数（doses）・濃さ（strengths）・
         ミルク（milk＝牛乳／豆乳の切替）で量を決め、手順（how）をカードで見せる。
