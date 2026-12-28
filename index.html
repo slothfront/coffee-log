@@ -766,6 +766,18 @@ const RECIPES=[
   finishSec:170,finishRange:[160,190],finishTip:'2:40〜3:10。目的の量で外す。フィルターの残り湯は全部落とし切らない方が美味しい',
   extra:'比率の目安＝15:1（豆20g）〜10:1（豆30g）。焙煎1週間以上前の豆は蒸らしを最長60秒まで。'},
 
+ /* Apartment Coffee（2026-12-28追加）。豆・湯の量と湯温＝公式サイトの記事（2019）。
+    注ぐ時刻＝本人が測ったタイム（0:33／1:18／1:48）を35秒間隔にならしたもの。味は未検証 */
+ {id:'ap_v60',drawdown:true,group:'Apartment Coffee',name:'4投式',type:'hot',method:'HARIO V60',
+  base:13,grind:'粗塩（コーシャーソルト）くらい',temp:'93℃',water:220,ice:0,
+  steps:[
+   {atSec:0,pour:40,cum:40,blm:true,tip:'蒸らし。中心から外へ円を描く'},
+   {atSec:35,pour:60,cum:100,tip:'ここから35秒間隔で同じ量を3回'},
+   {atSec:70,pour:60,cum:160},
+   {atSec:105,pour:60,cum:220,tip:'注ぎきり'}],
+  finishSec:188,finishRange:[165,210],finishTip:'2:45〜3:30で落ちきり',
+  extra:'豆と湯の比率は約1:17。注ぐ時刻は実測を35秒間隔にそろえたもの（公式は「間隔20〜30秒」）。味は未検証。'},
+
  /* --- エスプレッソ系：タイマーは使わない（2026-09-12〜）。杯数（doses）・濃さ（strengths）・
         ミルク（milk＝牛乳／豆乳の切替）で量を決め、手順（how）をカードで見せる。
         how の {water}{milk}{mw} などのトークンは espView() の値で埋める。
