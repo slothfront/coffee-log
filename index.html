@@ -374,6 +374,13 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:2px solid var(--blue);o
 .nav button.on{color:var(--blue)}
 .nav .ic,.nav button.on .ic{background:currentColor}
 .lb img{border:none}
+/* 先に選んだ豆（豆タブ「この豆で淹れる」→ 淹れ方の一覧の上に出す） */
+.prebean{display:flex;align-items:center;gap:10px;background:var(--blue-soft);border:1px solid var(--blue);border-radius:var(--r);padding:10px 8px 10px 14px;margin-bottom:12px}
+.prebean .pbt{flex:1;min-width:0;font-weight:700;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.prebean .pbt small{display:block;font-weight:500;font-size:12px;color:var(--sub)}
+.prebean button{flex:none;width:44px;height:44px;border:none;background:transparent;color:var(--ink);font-size:18px}
+.card .past{font-size:13px;font-weight:700;color:var(--blue);margin-top:3px}
+.card .past span{display:inline-block}
 </style>
 </head>
 <body>
@@ -387,6 +394,7 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:2px solid var(--blue);o
 <!-- ============ HOME ============ -->
 <section id="home" class="screen on">
   <h1 class="h-title">淹れる</h1>
+  <div id="preBeanBar"></div>
   <div id="recipeList"></div>
 </section>
 
@@ -514,7 +522,7 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:2px solid var(--blue);o
 
   <button class="btn red" onclick="saveBrew()">保存する</button>
   <div class="spacer"></div>
-  <button class="btn ghost sm" onclick="go('home')">記録せず終了</button>
+  <button class="btn ghost sm" onclick="preBean=null;go('home')">記録せず終了</button>
 </section>
 
 <!-- ============ BEANS ============ -->
@@ -1033,10 +1041,17 @@ async function shrinkImage(file){
    ブラウザの履歴の深さを画面の深さにそろえておき、戻る操作が来たら画面の「戻る」ボタンと同じ動きをする。
    淹れる(0) → 設定(1) → タイマー(2) → 記録(3)／豆・記録一覧(1) → 豆の登録(2)。淹れるでもう一度戻るとアプリを閉じる */
 const SCREEN_DEPTH={home:0,beans:1,history:1,setup:1,timer:2,record:3,beanEdit:2};
+/* 豆タブの「この豆で淹れる」で先に選んだ豆のid（2026-12-30）。選んでいる間は 豆(1) → 淹れる(2) → 設定(3)… と
+   豆一覧の下に続く形なので、深さを2つ足す。淹れるで戻ると選択を外して豆一覧へ */
+let preBean=null;
+function depthOf(id){
+  const under=['home','setup','timer','record'].includes(id)||(id==='beanEdit'&&beanReturnTo==='setup');
+  return(SCREEN_DEPTH[id]||0)+(preBean&&under?2:0);
+}
 let navSkip=0,navSkipAt=0;                       // こちらから履歴を戻したぶんの戻る通知は読み飛ばす
 function navDepth(){return(history.state&&history.state.brew)?history.state.d:0;}
 function navSync(id){
-  const want=SCREEN_DEPTH[id]||0,cur=navDepth();
+  const want=depthOf(id),cur=navDepth();
   if(want>cur){for(let d=cur+1;d<=want;d++)history.pushState({brew:1,d},'');}
   else if(want<cur){navSkip++;navSkipAt=Date.now();history.go(want-cur);}
 }
@@ -1051,7 +1066,8 @@ window.addEventListener('popstate',()=>{
     case 'timer':stopTimer();go('setup');break;        // 抽出中でも確認なしで止めて設定へ（本人選択）
     case 'record':go(cur&&cur.shotSec?'setup':'timer');break;   // 記録はまだ保存していない。タイマー画面から「淹れ終わり → 記録」でやり直せる（エスプレッソ系はタイマーを通らないので設定へ・2026-11-29）
     case 'beanEdit':leaveBeanEdit();break;
-    case 'beans':case 'history':go('home');break;
+    case 'beans':case 'history':preBean=null;go('home');break;
+    case 'home':if(preBean){preBean=null;go('beans');renderBeans();break;}   // 先に豆を選んでいたら豆一覧へ
     default:if(navDepth()>0){navSkip++;navSkipAt=Date.now();history.go(-navDepth());}
   }
 });
@@ -1065,19 +1081,39 @@ function showScreen(id){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('on'));
   const map={home:'nav-home',beans:'nav-beans',history:'nav-history'};
   if(map[id])document.getElementById(map[id]).classList.add('on');
+  if(id==='home')renderRecipes();
   window.scrollTo(0,0);
 }
 
 /* ===================== HOME ===================== */
+/* 豆タブ「この豆で淹れる」：豆を先に決めてから淹れ方を選ぶ */
+function brewWith(id){preBean=id;go('home');}
+function clearPreBean(){preBean=null;go('home');}
+/* その豆をこの淹れ方で淹れた記録（brewsは新しい順。ブレンドの1つとして使った回も数える） */
+function pastTxt(r){
+  const list=brews.filter(b=>(b.recipeId?b.recipeId===r.id:b.recipe===r.name)&&(b.beans||[]).some(x=>x.id===preBean));
+  if(!list.length)return '';
+  const l=list[0],p=[`この豆で${list.length}回`];
+  p.push('前回'+(l.stars?`★${l.stars}`:'★なし')+(l.beans.length>1?'（ブレンド）':''));
+  if(l.grind!=null)p.push(`挽き目${(+l.grind).toFixed(1)}`);
+  return p.map((x,i)=>`<span>${i?'・':''}${x}</span>`).join('');   // 折り返すときは項目の切れ目で
+}
+function renderPreBean(){
+  const b=preBean&&beans.find(x=>x.id===preBean);
+  document.getElementById('preBeanBar').innerHTML=b
+    ?`<div class="prebean"><div class="pbt"><small>使う豆</small>${b.name}<small>${(ageStr(b)+drinkShort(b)).replace(/^ ・/,'')}</small></div><button onclick="clearPreBean()" aria-label="豆の選択を外す">✕</button></div>`:'';
+}
 function renderRecipes(){
+  renderPreBean();
   const wrap=document.getElementById('recipeList');let html='',lastG='';
   RECIPES.forEach(r=>{
     if(r.group!==lastG){html+=`<div class="group-lbl">${r.group}</div>`;lastG=r.group;}
     const doseTxt=r.doses?r.doses.map(d=>d.g).sort((a,b)=>a-b).join('／'):r.base;
     const meta=`${r.method} ・ 豆${doseTxt}g ・ ${r.type==='ice'?'アイス':'ホット'}`;
+    const past=preBean?pastTxt(r):'';
     html+=`<div class="card ${r.type}" onclick="openSetup('${r.id}')">
       <div class="dot">${r.type==='ice'?'IC':'HT'}</div>
-      <div><div class="nm">${r.name}</div><div class="meta">${meta}</div></div>
+      <div><div class="nm">${r.name}</div><div class="meta">${meta}</div>${past?`<div class="past">${past}</div>`:''}</div>
       <div class="go">▶</div></div>`;
   });
   wrap.innerHTML=html;
@@ -1135,7 +1171,7 @@ function fill(t,v){return String(t).replace(/\{(\w+)\}/g,(_,k)=>v[k]!==undefined
 function variantStr(){if(!cur)return '';const p=[];if(cur.milk)p.push(milkName());const s=curStrength();if(s)p.push(`${s.label} ${s.ratio}`);return p.join('・');}
 /* 豆量に対する倍率。エスプレッソ系はバスケットが2択なので「杯数」で倍率を決める（9g→15gは1.67倍ではない） */
 function facF(){return cur.doses?cur.doses[doseIdx].cups:dose/cur.base;}
-function pickDose(i){doseIdx=i;dose=cur.doses[i].g;renderDoseFixed();renderBeanPick();renderScaled();}
+function pickDose(i){doseIdx=i;dose=cur.doses[i].g;followDose();renderDoseFixed();renderScaled();}
 function renderDoseFixed(){
   const el=document.getElementById('doseFixed');
   el.innerHTML=cur.doses.map((d,i)=>
@@ -1146,6 +1182,7 @@ function openSetup(id){
   cur=RECIPES.find(r=>r.id===id);pickG={};drawSec=null;
   const fixed=!!cur.doses,esp=!!cur.shotSec;
   doseIdx=0;dose=fixed?cur.doses[0].g:cur.base;
+  if(preBean)pickG[preBean]=dose;   // 先に選んだ豆は最初から入れておく
   strengthIdx=defStrength();renderStrength();renderMilk();
   /* エスプレッソ系はタイマーを使わない：カードを見て淹れ、末尾のボタンで記録へ */
   document.getElementById('recOnlyLbl').style.display=esp?'block':'none';
@@ -1175,10 +1212,12 @@ function parseG(v){
   const t=String(v).replace(/[０-９．，]/g,c=>c==='．'||c==='，'?'.':String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(',','.').trim();
   const n=parseFloat(t);return isNaN(n)?null:n;
 }
-function bump(d){dose=Math.max(5,r1(dose+d));document.getElementById('doseVal').value=fmtG(dose);document.getElementById('doseSrc').textContent='';renderScaled();}
+/* 豆が1種類だけなら、豆量を変えたときその豆のグラム数もそろえる（ブレンドは配分が決められないので触らない） */
+function followDose(){const k=Object.keys(pickG);if(k.length===1)pickG[k[0]]=dose;renderBeanPick();}
+function bump(d){dose=Math.max(5,r1(dose+d));followDose();document.getElementById('doseVal').value=fmtG(dose);document.getElementById('doseSrc').textContent='';renderScaled();}
 function setDose(v){
   const n=parseG(v);
-  if(n!==null)dose=Math.min(200,Math.max(5,r1(n)));
+  if(n!==null){dose=Math.min(200,Math.max(5,r1(n)));followDose();}
   document.getElementById('doseVal').value=fmtG(dose);document.getElementById('doseSrc').textContent='';renderScaled();
 }
 function syncDose(){
@@ -1522,7 +1561,7 @@ function saveBrew(){
     again:document.getElementById('recAgain').classList.contains('on'),
     note:document.getElementById('recNote').value.trim()
   });
-  save(KR,brews);go('history');histTab('log');
+  save(KR,brews);preBean=null;go('history');histTab('log');
 }
 
 /* ===================== BEANS ===================== */
@@ -1554,12 +1593,13 @@ function renderBeans(){
         </div>
       </div>
       <div class="tags" style="margin-top:9px">
+        ${fin?'':`<button class="btn blue sm" onclick="brewWith('${b.id}')">この豆で淹れる</button>`}
         <button class="btn ghost sm" onclick="editBean('${b.id}')">編集</button>
         <button class="btn ${fin?'yellow':'ghost'} sm" onclick="toggleFin('${b.id}')">${fin?'使用中に戻す':'✓ 使い切り'}</button>
       </div></div>`;
   }).join('');
 }
-function toggleFin(id){const b=beans.find(x=>x.id===id);b.status=b.status==='fin'?'act':'fin';save(KB,beans);renderBeans();}
+function toggleFin(id){if(preBean===id)preBean=null;const b=beans.find(x=>x.id===id);b.status=b.status==='fin'?'act':'fin';save(KB,beans);renderBeans();}
 /* ---- 写真で登録 ---- */
 let editPhotoKey=null,pendingPhoto=null,dropExisting=false;
 function clearPending(){if(pendingPhoto){URL.revokeObjectURL(pendingPhoto.url);pendingPhoto=null;}}
@@ -1786,7 +1826,7 @@ async function deleteBean(){const id=document.getElementById('bId').value;
   if(id&&confirm('この豆を削除しますか？')){
     const b=beans.find(x=>x.id===id);
     if(b&&b.photo){await photoDel(b.photo);dropPhotoURL(b.photo);}
-    beans=beans.filter(x=>x.id!==id);delete pickG[id];save(KB,beans);
+    beans=beans.filter(x=>x.id!==id);delete pickG[id];if(preBean===id)preBean=null;save(KB,beans);
     clearPending();editPhotoKey=null;dropExisting=false;
     leaveBeanEdit();}}
 function val(id){return document.getElementById(id).value.trim();}
