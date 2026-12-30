@@ -363,6 +363,9 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:2px solid var(--blue);o
 .bean-st{border:1px solid #9aa1a8;border-radius:4px;font-family:var(--body)}
 .bean-st.act{background:var(--blue-soft)}
 .drink{border:1px solid #9aa1a8;border-radius:4px}
+/* 札の .now はタイマーの帯 .now と同じ名前なので、帯の白い大きな字が移らないよう打ち消す（2026-12-30） */
+.drink,.drink.now{font-family:var(--body);font-weight:700;font-size:13px;padding:3px 8px;margin:7px 0 0}
+.drink.now{color:var(--ink);border:1px solid var(--yellow);border-radius:4px}
 .flag{border-radius:4px;font-family:var(--body)}
 .stat svg{border:var(--line);border-radius:4px;background:#fff}
 .empty .big{font-family:var(--disp)}
