@@ -383,7 +383,18 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:2px solid var(--blue);o
 .prebean .pbt small{display:block;font-weight:500;font-size:12px;color:var(--sub)}
 .prebean button{flex:none;width:44px;height:44px;border:none;background:transparent;color:var(--ink);font-size:18px}
 .card .past{font-size:13px;font-weight:700;color:var(--blue);margin-top:3px}
-.card .past span{display:inline-block}
+.card .past span,.card .meta span{display:inline-block}
+/* 淹れ方の見出し（器具ごと・押すと開く／たたむ） */
+.kindh{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:12px 14px;border:none;border-radius:0;border-top:1px solid var(--rule);background:var(--panel);color:var(--ink);font-family:var(--body);font-weight:700;font-size:17px;text-align:left}
+.kindh:first-child{border-top:none}
+.kindh .ar{flex:none;font-size:12px;color:var(--sub);transition:transform .15s}
+.kindh.on .ar{transform:rotate(90deg)}
+.kindh .kn{flex:1}
+.kindh .ku{font-size:12px;color:var(--blue)}
+.kindh .kc{font-family:var(--disp);font-weight:600;font-size:18px;color:var(--sub)}
+.kindh:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+#recipeList .group-lbl{padding:8px 14px 6px;border-top:1px solid var(--rule)}
+@media (prefers-reduced-motion:reduce){.kindh .ar{transition:none}}
 </style>
 </head>
 <body>
@@ -1106,20 +1117,45 @@ function renderPreBean(){
   document.getElementById('preBeanBar').innerHTML=b
     ?`<div class="prebean"><div class="pbt"><small>使う豆</small>${b.name}<small>${(ageStr(b)+drinkShort(b)).replace(/^ ・/,'')}</small></div><button onclick="clearPreBean()" aria-label="豆の選択を外す">✕</button></div>`:'';
 }
-function renderRecipes(){
-  renderPreBean();
-  const wrap=document.getElementById('recipeList');let html='',lastG='';
-  RECIPES.forEach(r=>{
-    if(r.group!==lastG){html+=`<div class="group-lbl">${r.group}</div>`;lastG=r.group;}
-    const doseTxt=r.doses?r.doses.map(d=>d.g).sort((a,b)=>a-b).join('／'):r.base;
-    const meta=`${r.method} ・ 豆${doseTxt}g ・ ${r.type==='ice'?'アイス':'ホット'}`;
-    const past=preBean?pastTxt(r):'';
-    html+=`<div class="card ${r.type}" onclick="openSetup('${r.id}')">
+/* 淹れ方は器具ごとにまとめてたたむ（2026-12-30）。method から決めるので、レシピを足しても自動で入る */
+const KINDS=['V60','ほかのドリッパー','エアロプレス','Prismo','フレンチプレス','エスプレッソ'];
+function kindOf(r){
+  if(r.shotSec)return 'エスプレッソ';
+  if(/Prismo/.test(r.method))return 'Prismo';
+  if(/エアロプレス/.test(r.method))return 'エアロプレス';
+  if(/フレンチプレス/.test(r.method))return 'フレンチプレス';
+  return /^HARIO V60/.test(r.method)?'V60':'ほかのドリッパー';
+}
+/* 考案者・店（一覧の小さい行に出す）。器具名と重なるエスプレッソ・カフェオレは出さない */
+function srcOf(r){
+  const g=r.group;
+  if(/^(エスプレッソ|ミルク)/.test(g))return '';
+  return /^(粕谷|世界のベスト100)/.test(g)?g.split(' ／ ')[0]:g;
+}
+const openKinds=new Set();   // 開いている見出し。覚えない＝アプリを開くたびに全部たたむ（本人選択）
+function toggleKind(i){const k=KINDS[i];if(openKinds.has(k))openKinds.delete(k);else openKinds.add(k);renderRecipes();}
+function recipeCard(r){
+  const doseTxt=r.doses?r.doses.map(d=>d.g).sort((a,b)=>a-b).join('／'):r.base;
+  const m=r.method.match(/^(.*)・(\d+位 .*)$/);   // 世界のベスト100は順位と国を店の側へ寄せる
+  const meta=[srcOf(r)+(m?` ${m[2]}`:''),m?m[1]:r.method,`豆${doseTxt}g`].filter(Boolean)
+    .map((x,i,a)=>`<span>${x}${i<a.length-1?' ・':''}</span>`).join(' ');
+  const past=preBean?pastTxt(r):'';
+  return `<div class="card ${r.type}" onclick="openSetup('${r.id}')">
       <div class="dot">${r.type==='ice'?'IC':'HT'}</div>
       <div><div class="nm">${r.name}</div><div class="meta">${meta}</div>${past?`<div class="past">${past}</div>`:''}</div>
       <div class="go">▶</div></div>`;
-  });
-  wrap.innerHTML=html;
+}
+function renderRecipes(){
+  renderPreBean();
+  document.getElementById('recipeList').innerHTML=KINDS.map((k,i)=>{
+    const list=RECIPES.filter(r=>kindOf(r)===k),on=openKinds.has(k);
+    if(!list.length)return '';
+    const used=preBean?list.filter(r=>pastTxt(r)).length:0;   // たたんだままでも、この豆の記録がある所が分かるように
+    const body=!on?'':[['hot','ホット'],['ice','アイス']].map(([t,l])=>{
+      const x=list.filter(r=>r.type===t);
+      return x.length?`<div class="group-lbl">${l}</div>${x.map(recipeCard).join('')}`:'';}).join('');
+    return `<button class="kindh${on?' on':''}" aria-expanded="${on}" onclick="toggleKind(${i})"><span class="ar">▶</span><span class="kn">${k}</span>${used?`<span class="ku">この豆の記録あり</span>`:''}<span class="kc">${list.length}</span></button>${body}`;
+  }).join('');
 }
 
 /* ===================== SETUP ===================== */
