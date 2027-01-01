@@ -1805,12 +1805,12 @@ function drinkState(b){
     s:left===0?`飲みごろ 今日が最終日（${win}）`
       :`飲みごろ 残り${left}日（${win}）`};
 }
-/* 使用中の豆の並び：飲みごろ（期限の近い順・終了日なしはその後ろ）→ これから（飲みごろまでの日数が短い順）
-   → 飲みごろ過ぎ（超過の短い順）→ 焙煎日か飲みごろが未登録。同じなら登録順。元の配列は並べ替えない */
+/* 使用中の豆の並び：焙煎日か飲みごろが未登録 → 飲みごろ（期限の近い順・終了日なしはその後ろ）→ これから（飲みごろまでの日数が短い順）
+   → 飲みごろ過ぎ（超過の短い順）。同じなら登録順。元の配列は並べ替えない */
 function byDrink(list){
   const key=b=>{
     const d=drinkState(b);
-    if(!d)return[3,0];
+    if(!d)return[-1,0];
     if(d.k==='over')return[2,ageDays(b)-b.drinkTo];
     if(d.k==='early')return[1,d.until];
     return[0,d.left===null?1e9:d.left];
