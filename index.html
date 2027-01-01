@@ -1268,7 +1268,7 @@ function syncDose(){
   renderScaled();
 }
 function renderBeanPick(){
-  const act=beans.filter(b=>b.status!=='fin');
+  const act=byDrink(beans.filter(b=>b.status!=='fin'));
   const el=document.getElementById('beanPick');
   if(!act.length){el.innerHTML='<div class="muted">使用中の豆がありません。下から登録できます。</div>';return;}
   el.innerHTML=act.map(b=>{
@@ -1612,7 +1612,7 @@ function beanTab(t){beanTabState=t;
 function ageDays(b){if(!b.date)return null;const d=Math.floor((Date.now()-new Date(b.date+'T00:00:00').getTime())/86400000);return d<0?null:d;}
 function ageStr(b){const a=ageDays(b);return a===null?'':`焙煎後${a}日`;}
 function renderBeans(){
-  const list=beans.filter(b=>beanTabState==='fin'?b.status==='fin':b.status!=='fin');
+  const list=beanTabState==='fin'?beans.filter(b=>b.status==='fin'):byDrink(beans.filter(b=>b.status!=='fin'));
   const el=document.getElementById('beanList');
   if(!list.length){el.innerHTML=`<div class="empty"><div class="big">∅</div>${beanTabState==='fin'?'使い切った豆はまだありません':'豆を登録しましょう'}</div>`;return;}
   el.innerHTML=list.map(b=>{
@@ -1804,6 +1804,18 @@ function drinkState(b){
   return{k:left<=3?'soon':'now',left,until:null,
     s:left===0?`飲みごろ 今日が最終日（${win}）`
       :`飲みごろ 残り${left}日（${win}）`};
+}
+/* 使用中の豆の並び：飲みごろ（期限の近い順・終了日なしはその後ろ）→ これから（飲みごろまでの日数が短い順）
+   → 飲みごろ過ぎ（超過の短い順）→ 焙煎日か飲みごろが未登録。同じなら登録順。元の配列は並べ替えない */
+function byDrink(list){
+  const key=b=>{
+    const d=drinkState(b);
+    if(!d)return[3,0];
+    if(d.k==='over')return[2,ageDays(b)-b.drinkTo];
+    if(d.k==='early')return[1,d.until];
+    return[0,d.left===null?1e9:d.left];
+  };
+  return list.map(b=>({b,k:key(b)})).sort((x,y)=>x.k[0]-y.k[0]||x.k[1]-y.k[1]).map(x=>x.b);
 }
 /* 豆を選ぶチップなど、幅の狭いところに出す短い版 */
 function drinkShort(b){
