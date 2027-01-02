@@ -427,6 +427,15 @@ input.in:focus,select.in:focus,textarea.in:focus{outline:2px solid var(--blue);o
       <div class="val"><span id="doseSrc"></span><input id="doseVal" class="doseIn" type="text" inputmode="decimal" autocomplete="off" value="20" aria-label="豆量（g）・タップして0.1g単位で入力" onfocus="this.select()" onchange="setDose(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span>g</span></div>
       <button onclick="bump(1)">+</button>
     </div>
+    <div id="amtWrap">
+      <h3 style="margin-top:14px">淹れたい量<span style="font-weight:500;font-size:11px;opacity:.6"> ／ 注ぐ湯の合計</span></h3>
+      <div class="dose">
+        <button onclick="bumpAmt(-10)" aria-label="湯を10g減らす">–</button>
+        <div class="val"><input id="amtVal" class="doseIn" type="text" inputmode="numeric" autocomplete="off" aria-label="淹れたい量（注ぐ湯の合計g）・タップして入力" onfocus="this.select()" onchange="setAmt(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span>g</span></div>
+        <button onclick="bumpAmt(10)" aria-label="湯を10g増やす">+</button>
+      </div>
+      <div class="muted" id="amtHint" style="margin-bottom:8px"></div>
+    </div>
     <div class="muted" id="doseHint">数字をタップすると0.1g単位で入力できます。豆を選ぶと合計量が自動で入ります。ブレンドは複数選択できます。</div>
   </div>
 
@@ -1174,10 +1183,12 @@ function curWater(){const s=curStrength();return s?s.water:cur.water;}
 /* ドリップ系の注湯を濃さで伸縮する倍率（氷には掛けない） */
 function sMul(){return cur.water?curWater()/cur.water:1;}
 function milkName(){const m=cur&&cur.milk&&cur.milk[milkKind];return m?m.label:'牛乳';}
-function pickStrength(i){strengthIdx=i;renderStrength();renderScaled();}
+function pickStrength(i){strengthIdx=i;renderStrength();keepAmt();}
+/* 湯の量から決めているときは、濃さを変えても湯はそのままで豆量を出し直す */
+function keepAmt(){if(wantW!==null)setAmt(wantW);else renderScaled();}
 function pickMilk(k){milkKind=k;try{localStorage.setItem(KMK,k)}catch(e){}
   strengthIdx=defStrength(); /* 牛乳と豆乳で濃さの段が違うレシピがあるので標準に戻す */
-  renderStrength();renderMilk();renderScaled();}
+  renderStrength();renderMilk();keepAmt();}
 function pickWatt(w){mwWatt=w;try{localStorage.setItem(KM,String(w))}catch(e){}renderMilk();renderScaled();}
 function renderStrength(){
   const box=document.getElementById('strengthBox'),s=curStrengths();
@@ -1209,7 +1220,22 @@ function fill(t,v){return String(t).replace(/\{(\w+)\}/g,(_,k)=>v[k]!==undefined
 /* 記録に残す「牛乳／豆乳・濃さ」の一言 */
 function variantStr(){if(!cur)return '';const p=[];if(cur.milk)p.push(milkName());const s=curStrength();if(s)p.push(`${s.label} ${s.ratio}`);return p.join('・');}
 /* 豆量に対する倍率。エスプレッソ系はバスケットが2択なので「杯数」で倍率を決める（9g→15gは1.67倍ではない） */
-function facF(){return cur.doses?cur.doses[doseIdx].cups:dose/cur.base;}
+function facF(){return cur.doses?cur.doses[doseIdx].cups:wantW!==null?wantW/curWater():dose/cur.base;}
+/* 淹れたい量（注ぐ湯の合計）から豆量を決める。豆は0.1gに丸めるが、湯は入れた数のまま使う（wantW）。
+   豆量の側を変えたら wantW は外れ、湯は今までどおり豆量から出す */
+let wantW=null;
+function amtNow(){return Math.round(cur.water*facF()*sMul());}
+function setAmt(v){
+  const n=parseG(v);
+  if(n!==null&&n>0){
+    const w=Math.round(n),d=w/curWater()*cur.base;
+    dose=Math.min(200,Math.max(5,r1(d)));wantW=d<5||d>200?null:w; // 豆5〜200gの外は、端の豆量に合わせた湯にする
+    followDose();
+    document.getElementById('doseVal').value=fmtG(dose);
+  }
+  renderScaled();
+}
+function bumpAmt(d){setAmt(Math.max(1,amtNow()+d));}
 function pickDose(i){doseIdx=i;dose=cur.doses[i].g;followDose();renderDoseFixed();renderScaled();}
 function renderDoseFixed(){
   const el=document.getElementById('doseFixed');
@@ -1220,7 +1246,7 @@ function renderDoseFixed(){
 function openSetup(id){
   cur=RECIPES.find(r=>r.id===id);pickG={};drawSec=null;
   const fixed=!!cur.doses,esp=!!cur.shotSec;
-  doseIdx=0;dose=fixed?cur.doses[0].g:cur.base;
+  wantW=null;doseIdx=0;dose=fixed?cur.doses[0].g:cur.base;
   if(preBean)pickG[preBean]=dose;   // 先に選んだ豆は最初から入れておく
   strengthIdx=defStrength();renderStrength();renderMilk();
   /* エスプレッソ系はタイマーを使わない：カードを見て淹れ、末尾のボタンで記録へ */
@@ -1233,6 +1259,9 @@ function openSetup(id){
     ?'エスプレッソはバスケットが1杯用・2杯用の2択なので、この2つだけです。'
     :'数字をタップすると0.1g単位で入力できます。豆を選ぶと合計量が自動で入ります。ブレンドは複数選択できます。';
   if(fixed)renderDoseFixed();
+  document.getElementById('amtWrap').style.display=fixed?'none':'block';
+  document.getElementById('amtHint').textContent='入れると豆量が決まります。カップに入るのは、豆が吸う分だけ少なくなります。'
+    +(cur.ice?'氷は別です（下の表）。':'')+(cur.milk||cur.milkRange?'ミルクは別です。':'');
   document.getElementById('setupGroup').textContent=cur.group;
   document.getElementById('setupName').textContent=cur.name;
   const wl=cur.wLabel||'湯';
@@ -1253,17 +1282,17 @@ function parseG(v){
 }
 /* 豆が1種類だけなら、豆量を変えたときその豆のグラム数もそろえる（ブレンドは配分が決められないので触らない） */
 function followDose(){const k=Object.keys(pickG);if(k.length===1)pickG[k[0]]=dose;renderBeanPick();}
-function bump(d){dose=Math.max(5,r1(dose+d));followDose();document.getElementById('doseVal').value=fmtG(dose);document.getElementById('doseSrc').textContent='';renderScaled();}
+function bump(d){wantW=null;dose=Math.max(5,r1(dose+d));followDose();document.getElementById('doseVal').value=fmtG(dose);document.getElementById('doseSrc').textContent='';renderScaled();}
 function setDose(v){
   const n=parseG(v);
-  if(n!==null){dose=Math.min(200,Math.max(5,r1(n)));followDose();}
+  if(n!==null){wantW=null;dose=Math.min(200,Math.max(5,r1(n)));followDose();}
   document.getElementById('doseVal').value=fmtG(dose);document.getElementById('doseSrc').textContent='';renderScaled();
 }
 function syncDose(){
   /* 豆量が2択のレシピは、豆を選んでも豆量を動かさない（バスケットに入る量は決まっているため） */
   if(cur&&cur.doses){renderScaled();return;}
   const sum=Object.values(pickG).reduce((a,b)=>a+(+b||0),0);
-  if(sum>0){dose=r1(sum);document.getElementById('doseSrc').textContent='';}
+  if(sum>0){if(r1(sum)!==dose)wantW=null;dose=r1(sum);document.getElementById('doseSrc').textContent='';}
   document.getElementById('doseVal').value=fmtG(dose);
   renderScaled();
 }
@@ -1294,6 +1323,7 @@ function scale(){const f=facF()*sMul();return cur.steps.map(s=>({...s,pourS:Math
 function renderScaled(){
   if(cur.shotSec){document.getElementById('scaledTable').innerHTML='';renderEspCard();return;}
   document.getElementById('espCard').innerHTML='';
+  document.getElementById('amtVal').value=amtNow();
   const rows=scale();const f=facF(),fw=f*sMul(),st=curStrength();
   let body=rows.map((s,i)=>`<tr class="${s.blm?'blm':''}">
     <td class="num">${i+1}</td>
